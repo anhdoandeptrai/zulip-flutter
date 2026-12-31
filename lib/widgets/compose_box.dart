@@ -1524,11 +1524,14 @@ abstract class _ComposeBoxBody extends StatelessWidget {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(4)))));
 
+    final store = PerAccountStoreWidget.of(context);
     final composeButtonsEnabled = getComposeButtonsEnabled(context);
     final composeButtons = [
-      _AttachFileButton(controller: controller, enabled: composeButtonsEnabled),
-      _AttachMediaButton(controller: controller, enabled: composeButtonsEnabled),
-      _AttachFromCameraButton(controller: controller, enabled: composeButtonsEnabled),
+      if (store.maxFileUploadSizeMib > 0) ...[
+        _AttachFileButton(controller: controller, enabled: composeButtonsEnabled),
+        _AttachMediaButton(controller: controller, enabled: composeButtonsEnabled),
+        _AttachFromCameraButton(controller: controller, enabled: composeButtonsEnabled),
+      ],
     ];
 
     final topicInput = buildTopicInput();

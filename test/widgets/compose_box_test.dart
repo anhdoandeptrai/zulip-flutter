@@ -73,6 +73,7 @@ void main() {
     RealmTopicsPolicy? realmTopicsPolicy,
     int? zulipFeatureLevel,
     int? maxTopicLength,
+    int? maxFileUploadSizeMib,
     bool skipPumpAndSettle = false,
   }) async {
     streams ??= subscriptions;
@@ -104,6 +105,7 @@ void main() {
       realmAllowMessageEditing: true,
       realmMessageContentEditLimitSeconds: null,
       maxTopicLength: maxTopicLength,
+      maxFileUploadSizeMib: maxFileUploadSizeMib,
     ));
 
     store = await testBinding.globalStore.perAccount(selfAccount.id);
@@ -1279,6 +1281,42 @@ void main() {
   });
 
   group('uploads', () {
+    testWidgets('upload buttons are hidden when maxFileUploadSizeMib is zero', (tester) async {
+      final channel = eg.stream();
+      await prepareComposeBox(tester,
+        narrow: ChannelNarrow(channel.streamId),
+        subscriptions: [eg.subscription(channel)],
+        maxFileUploadSizeMib: 0);
+
+      check(find.descendant(
+        of: find.byType(ComposeBox),
+        matching: find.widgetWithIcon(IconButton, ZulipIcons.attach_file)).evaluate()).isEmpty();
+      check(find.descendant(
+        of: find.byType(ComposeBox),
+        matching: find.widgetWithIcon(IconButton, ZulipIcons.image)).evaluate()).isEmpty();
+      check(find.descendant(
+        of: find.byType(ComposeBox),
+        matching: find.widgetWithIcon(IconButton, ZulipIcons.camera)).evaluate()).isEmpty();
+    });
+
+    testWidgets('upload buttons are shown when maxFileUploadSizeMib is positive', (tester) async {
+      final channel = eg.stream();
+      await prepareComposeBox(tester,
+        narrow: ChannelNarrow(channel.streamId),
+        subscriptions: [eg.subscription(channel)],
+        maxFileUploadSizeMib: 25);
+
+      check(find.descendant(
+        of: find.byType(ComposeBox),
+        matching: find.widgetWithIcon(IconButton, ZulipIcons.attach_file)).evaluate().length).equals(1);
+      check(find.descendant(
+        of: find.byType(ComposeBox),
+        matching: find.widgetWithIcon(IconButton, ZulipIcons.image)).evaluate().length).equals(1);
+      check(find.descendant(
+        of: find.byType(ComposeBox),
+        matching: find.widgetWithIcon(IconButton, ZulipIcons.camera)).evaluate().length).equals(1);
+    });
+
     void checkAppearsLoading(WidgetTester tester, bool expected) {
       final sendButtonElement = tester.element(find.ancestor(
         of: sendButtonFinder,
